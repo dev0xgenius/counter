@@ -1,6 +1,6 @@
 use anchor_lang::declare_program;
 use anchor_lang::prelude::*;
-use anchor_litesvm::{AnchorContext, AnchorLiteSVM, AssertionHelpers, Pubkey, Signer, TestHelpers};
+use anchor_litesvm::{AnchorLiteSVM, AssertionHelpers, Pubkey, Signer, TestHelpers};
 
 declare_program!(counter);
 
