@@ -1,4 +1,5 @@
 import { WalletButton } from './WalletButton'
+import { ThemeToggle } from './ThemeToggle'
 import { RPC_ENDPOINT } from '../lib/config'
 
 export function Header() {
@@ -13,7 +14,10 @@ export function Header() {
             devnet
           </span>
         </div>
-        <WalletButton />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <WalletButton />
+        </div>
       </div>
       <div className="border-t border-line px-6 py-1.5">
         <p className="mx-auto max-w-6xl text-xs text-ink-faint">
