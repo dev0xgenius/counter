@@ -76,7 +76,7 @@ export function WalletButton() {
           void navigator.clipboard.writeText(address).then(() => setCopied(true))
         }}
         title="Copy address"
-        className="flex items-center gap-2 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex items-center gap-2 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm shadow-xs transition-all duration-150 ease-soft hover:border-ink hover:shadow-sm hover:-translate-y-px active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
         <ShortAddress address={address} chars={4} title={address} />

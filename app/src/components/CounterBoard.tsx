@@ -18,7 +18,7 @@ export function CounterBoard({
   return (
     <section aria-labelledby="board-heading">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 id="board-heading" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="board-heading" className="font-display text-lg font-bold tracking-tight text-ink">
           Board
         </h2>
         <span className="text-sm tabular-nums text-ink-soft">
@@ -46,7 +46,7 @@ export function CounterBoard({
         </p>
       )}
       <div className="flex flex-col gap-2">
-        {state.counters.map((counter) => {
+        {state.counters.map((counter, index) => {
           const progress = progressOf(counter.data)
           const complete = isComplete(counter.data)
           const isSelected = selected === counter.address
@@ -56,9 +56,10 @@ export function CounterBoard({
               type="button"
               onClick={() => onSelect(counter.address)}
               aria-pressed={isSelected}
-              className={`flex flex-col gap-2 rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              style={{ animationDelay: `${index * 45}ms` }}
+              className={`animate-rise flex flex-col gap-2 rounded-lg border p-4 text-left shadow-xs transition-all duration-200 ease-soft hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 isSelected
-                  ? 'border-accent bg-accent-soft'
+                  ? 'border-accent bg-accent-soft shadow-sm'
                   : 'border-line bg-surface hover:border-line-strong'
               }`}
             >

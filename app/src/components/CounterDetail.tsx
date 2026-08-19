@@ -78,9 +78,9 @@ export function CounterDetail({ name, onIncremented }: { name: string; onIncreme
   const showError = txError
 
   return (
-    <div className="rounded-lg border border-line bg-surface p-6">
+    <div className="animate-rise rounded-lg border border-line bg-surface p-6 shadow-sm">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold tracking-tight text-ink">{data.counterName}</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight text-ink">{data.counterName}</h2>
         {data.counterDescription && (
           <p className="text-sm text-ink-soft">{data.counterDescription}</p>
         )}
@@ -88,7 +88,10 @@ export function CounterDetail({ name, onIncremented }: { name: string; onIncreme
 
       <div className="mt-6 flex flex-col gap-1" aria-label="Count">
         <span className="text-sm text-ink-soft">Count</span>
-        <span className="font-display text-6xl font-semibold tabular-nums tracking-tight text-ink">
+        <span
+          key={progress.current.toString()}
+          className="animate-pop font-display text-6xl font-bold tabular-nums tracking-tight text-ink"
+        >
           {formatNumber(progress.current)}
         </span>
         <span className="text-sm text-ink-soft">

@@ -3,11 +3,13 @@ import { RPC_ENDPOINT } from '../lib/config'
 
 export function Header() {
   return (
-    <header className="border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper/75 shadow-xs backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-baseline gap-3">
-          <span className="text-xl font-semibold tracking-tight text-ink">Counter</span>
-          <span className="rounded-full border border-line-strong px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-soft">
+          <span className="font-display text-xl font-bold tracking-tight text-ink">
+            Counter
+          </span>
+          <span className="rounded-full border border-line-strong bg-surface/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-soft">
             devnet
           </span>
         </div>
