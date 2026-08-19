@@ -34,7 +34,7 @@ export type RawAccountInfo =
   | undefined
 
 /** Decode a base64-encoded account payload into a counter account. */
-function decodeAccountData(encoded: string): CounterData {
+export function decodeAccountData(encoded: string): CounterData {
   const bytes = getBase64Encoder().encode(encoded)
   return getCounterAccountDecoder().decode(bytes)
 }
@@ -71,17 +71,21 @@ export async function fetchBoard(
     })
     .send()
 
-  return response
-    .map(({ account, pubkey }) => ({
+  return sortBoardCounters(
+    response.map(({ account, pubkey }) => ({
       address: pubkey,
       data: decodeAccountData(account.data[0]),
-    }))
-    .sort((a, b) => {
-      const aRatio = Number(a.data.counterCurrentIndex) / Number(a.data.counterEnd)
-      const bRatio = Number(b.data.counterCurrentIndex) / Number(b.data.counterEnd)
-      if (aRatio !== bRatio) return bRatio - aRatio
-      return b.data.counterCurrentIndex > a.data.counterCurrentIndex ? 1 : -1
-    })
+    })),
+  )
+}
+
+export function sortBoardCounters(counters: BoardCounter[]): BoardCounter[] {
+  return [...counters].sort((a, b) => {
+    const aRatio = Number(a.data.counterCurrentIndex) / Number(a.data.counterEnd)
+    const bRatio = Number(b.data.counterCurrentIndex) / Number(b.data.counterEnd)
+    if (aRatio !== bRatio) return bRatio - aRatio
+    return b.data.counterCurrentIndex > a.data.counterCurrentIndex ? 1 : -1
+  })
 }
 
 const numberFormat = new Intl.NumberFormat('en-US')

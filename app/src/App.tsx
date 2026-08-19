@@ -27,7 +27,7 @@ export default function App() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
           <div className="flex flex-col gap-8">
             {selectedName ? (
-              <CounterDetail key={selectedName} name={selectedName} />
+              <CounterDetail key={selectedName} name={selectedName} onIncremented={refresh} />
             ) : (
               <div
                 className="rounded-lg border border-dashed border-line-strong bg-surface/60 p-6 text-sm text-ink-soft"

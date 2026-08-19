@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useSolanaClient } from '@solana/react-hooks'
+import { useCallback, useMemo } from 'react'
+import { useProgramAccounts } from '@solana/react-hooks'
+import type { SolanaClient } from '@solana/client'
+import { getBase58Decoder } from '@solana/kit'
+import { COUNTER_ACCOUNT_DISCRIMINATOR } from '@counter/accounts/counterAccount'
+import { COUNTER_PROGRAM_ADDRESS } from '@counter/programs/counter'
 import { describeError } from '../lib/errors'
-import { fetchBoard, type BoardCounter } from '../lib/counter'
+import { decodeAccountData, sortBoardCounters, type BoardCounter } from '../lib/counter'
+
+type SolanaRpc = SolanaClient['runtime']['rpc']
+
+type GpaFilters = NonNullable<
+  Parameters<SolanaRpc['getProgramAccounts']>[1]
+>['filters']
 
 export type BoardState = {
   counters: BoardCounter[]
@@ -13,33 +23,49 @@ export function useCounterBoard(): {
   state: BoardState
   refresh: () => void
 } {
-  const client = useSolanaClient()
-  const [counters, setCounters] = useState<BoardCounter[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [revision, setRevision] = useState(0)
+  const filters = useMemo(
+    () =>
+      [
+        {
+          memcmp: {
+            offset: 0n,
+            bytes: getBase58Decoder().decode(COUNTER_ACCOUNT_DISCRIMINATOR),
+            encoding: 'base58',
+          },
+        },
+      ] as unknown as GpaFilters,
+    [],
+  )
 
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    setError(null)
-    fetchBoard(client.runtime.rpc)
-      .then((result) => {
-        if (!active) return
-        setCounters(result)
-        setLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        setError(describeError(err))
-        setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [client, revision])
+  const { accounts, error, isLoading, mutate } = useProgramAccounts(
+    COUNTER_PROGRAM_ADDRESS,
+    {
+      config: { encoding: 'base64', filters },
+      swr: { refreshInterval: 5000 },
+    },
+  )
 
-  const refresh = useCallback(() => setRevision((r) => r + 1), [])
+  const counters = useMemo(
+    () =>
+      sortBoardCounters(
+        (accounts ?? []).map(({ account, pubkey }) => ({
+          address: pubkey,
+          data: decodeAccountData(account.data[0]),
+        })),
+      ),
+    [accounts],
+  )
 
-  return { state: { counters, loading, error }, refresh }
+  const refresh = useCallback(() => {
+    void mutate()
+  }, [mutate])
+
+  return {
+    state: {
+      counters,
+      loading: isLoading && counters.length === 0,
+      error: error ? describeError(error) : null,
+    },
+    refresh,
+  }
 }

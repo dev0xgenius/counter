@@ -6,19 +6,27 @@ import { useCounterMutations } from '../hooks/useCounterMutations'
 import { explorerAddressUrl, explorerTxUrl } from '../lib/config'
 import { formatNumber, isComplete, progressOf, shortenAddress } from '../lib/counter'
 import { COUNTER_PROGRAM_ADDRESS } from '@counter/programs/counter'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 function Label({ children }: { children: string }) {
   return <dt className="text-xs font-medium uppercase tracking-wider text-ink-faint">{children}</dt>
 }
 
-export function CounterDetail({ name }: { name: string }) {
-  const { address, data, fetching, error } = useCounterAccount(name)
+export function CounterDetail({ name, onIncremented }: { name: string; onIncremented?: () => void }) {
+  const { address, data, fetching, error, hasLoadedOnce, refetch } = useCounterAccount(name)
   const { increment, isSending, status, error: txError } = useCounterMutations()
   const session = useWalletSession()
   const [confirmedSig, setConfirmedSig] = useState<string | null>(null)
+  const [optimisticCount, setOptimisticCount] = useState<bigint | null>(null)
+  const [isRefreshing, setIsRefreshing] = useState(false)
 
-  if (fetching && !data) {
+  useEffect(() => {
+    if (optimisticCount !== null && data && data.counterCurrentIndex >= optimisticCount) {
+      setOptimisticCount(null)
+    }
+  }, [data, optimisticCount])
+
+  if (!hasLoadedOnce && fetching && !data) {
     return (
       <div className="animate-pulse rounded-lg border border-line bg-surface p-6" aria-busy="true">
         <div className="h-6 w-1/3 rounded bg-line" />
@@ -47,15 +55,26 @@ export function CounterDetail({ name }: { name: string }) {
     )
   }
 
-  const progress = progressOf(data)
-  const complete = isComplete(data)
+  const effectiveData =
+    optimisticCount !== null ? { ...data, counterCurrentIndex: optimisticCount } : data
+  const progress = progressOf(effectiveData)
+  const complete = isComplete(effectiveData)
 
   const handleIncrement = () => {
     setConfirmedSig(null)
-    void increment(name).then((sig) => setConfirmedSig(sig.toString())).catch(() => {})
+    setIsRefreshing(true)
+    void increment(name)
+      .then(async (sig) => {
+        setOptimisticCount(data.counterCurrentIndex + 1n)
+        setConfirmedSig(sig.toString())
+        await refetch()
+        onIncremented?.()
+      })
+      .catch(() => {})
+      .finally(() => setIsRefreshing(false))
   }
 
-  const showSending = isSending || status === 'loading'
+  const showSending = isSending || status === 'loading' || isRefreshing
   const showError = txError
 
   return (
