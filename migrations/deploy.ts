@@ -8,5 +8,7 @@ module.exports = async function (provider: anchor.AnchorProvider) {
   // Configure client to use the provider.
   anchor.setProvider(provider);
 
-  // Add your deploy script here.
+  // Program deployment is handled via `anchor deploy`.
+  // Use this script for post-deploy tasks such as initialising global
+  // state accounts, if needed.
 };

@@ -1,0 +1,23 @@
+import { WalletButton } from './WalletButton'
+import { RPC_ENDPOINT } from '../lib/config'
+
+export function Header() {
+  return (
+    <header className="border-b border-line bg-paper/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+        <div className="flex items-baseline gap-3">
+          <span className="text-xl font-semibold tracking-tight text-ink">Counter</span>
+          <span className="rounded-full border border-line-strong px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-soft">
+            devnet
+          </span>
+        </div>
+        <WalletButton />
+      </div>
+      <div className="border-t border-line px-6 py-1.5">
+        <p className="mx-auto max-w-6xl text-xs text-ink-faint">
+          RPC: <span className="font-mono">{RPC_ENDPOINT}</span>
+        </p>
+      </div>
+    </header>
+  )
+}

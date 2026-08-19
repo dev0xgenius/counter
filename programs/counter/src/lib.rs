@@ -21,6 +21,9 @@ pub mod counter {
         Ok(())
     }
 
+    /// Increment the counter by one. Intentionally permissionless — any signer
+    /// can increment any counter. The `_name` parameter is only used for PDA
+    /// seed derivation via the `#[instruction]` macro.
     pub fn increment(ctx: Context<Count>, _name: String) -> Result<()> {
         let counter_account = &mut ctx.accounts.counter_account;
 
