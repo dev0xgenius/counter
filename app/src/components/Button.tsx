@@ -5,11 +5,11 @@ type Size = 'sm' | 'md' | 'lg'
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'bg-accent-strong text-white border-accent-strong hover:bg-accent hover:border-accent active:translate-y-px',
+    'bg-btn-bg text-on-accent border-btn-bg shadow-sm hover:bg-btn-bg-hover hover:border-btn-bg-hover hover:shadow-md active:translate-y-px active:scale-[0.98]',
   ghost:
-    'bg-transparent text-ink border-line-strong hover:border-ink hover:bg-paper active:translate-y-px',
+    'bg-transparent text-ink border-line-strong hover:border-ink hover:bg-paper hover:shadow-xs active:translate-y-px active:scale-[0.98]',
   danger:
-    'bg-danger-soft text-danger border-danger/30 hover:bg-danger/15 active:translate-y-px',
+    'bg-danger-soft text-danger border-danger/30 hover:bg-danger/15 active:translate-y-px active:scale-[0.98]',
 }
 
 const sizeClasses: Record<Size, string> = {
@@ -37,7 +37,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={`inline-flex items-center justify-center rounded-full border font-medium tracking-tight transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:active:translate-y-0 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full border font-medium tracking-tight transition-all duration-150 ease-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:translate-y-0 disabled:active:scale-100 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...rest}
     >
       {children}

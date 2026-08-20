@@ -63,11 +63,11 @@ export function CreateCounterForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5"
+      className="animate-rise flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-sm"
       noValidate
     >
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-lg font-semibold tracking-tight text-ink">Start a counter</h2>
+        <h2 className="font-display text-lg font-bold tracking-tight text-ink">Start a counter</h2>
         <p className="text-sm text-ink-soft">
           Every counter lives on chain as a PDA keyed by its name. The first incrementer wins the
           board — counts are shared.
