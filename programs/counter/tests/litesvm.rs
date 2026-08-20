@@ -49,6 +49,180 @@ fn test_init_counter() {
     assert_eq!(counter_account.counter_description, counter_description);
     assert_eq!(counter_account.counter_end, counter_end);
     assert_eq!(counter_account.counter_current_index, 0);
+    assert_eq!(counter_account.authority, user.pubkey());
+}
+
+#[test]
+fn test_increment_as_owner_succeeds() {
+    let mut ctx = AnchorLiteSVM::build_with_program(self::counter::ID, PROGRAM_BYTES);
+    let owner = ctx.svm.create_funded_account(10_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(10_000_000).unwrap();
+
+    let counter_name = "OWNER TEST";
+    let counter_description = "owned counter";
+    let counter_end = 5;
+    let counter_pda = get_counter_pda(counter_name);
+
+    let ix_0 = ctx
+        .program()
+        .accounts(accounts::InitCounter {
+            signer: owner.pubkey(),
+            counter_account: counter_pda,
+            system_program: anchor_lang::system_program::ID,
+        })
+        .args(args::InitCounter {
+            name: counter_name.to_string(),
+            description: counter_description.to_string(),
+            end: counter_end,
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix_0, &[&owner]).unwrap();
+    result.assert_success();
+
+    // Owner increments successfully.
+    let ix = ctx
+        .program()
+        .accounts(accounts::Increment {
+            signer: owner.pubkey(),
+            counter_account: counter_pda,
+        })
+        .args(args::Increment {
+            _name: counter_name.to_string(),
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix, &[&owner]).unwrap();
+    result.assert_success();
+
+    let counter_account: CounterAccount = ctx.get_account(&counter_pda).unwrap();
+    assert_eq!(counter_account.counter_current_index, 1);
+    assert_eq!(counter_account.authority, owner.pubkey());
+}
+
+#[test]
+fn test_increment_as_non_owner_fails_with_unauthorized() {
+    let mut ctx = AnchorLiteSVM::build_with_program(self::counter::ID, PROGRAM_BYTES);
+    let owner = ctx.svm.create_funded_account(10_000_000).unwrap();
+    let attacker = ctx.svm.create_funded_account(10_000_000).unwrap();
+
+    let counter_name = "ATTACK TEST";
+    let counter_description = "owned counter";
+    let counter_end = 5;
+    let counter_pda = get_counter_pda(counter_name);
+
+    let ix_0 = ctx
+        .program()
+        .accounts(accounts::InitCounter {
+            signer: owner.pubkey(),
+            counter_account: counter_pda,
+            system_program: anchor_lang::system_program::ID,
+        })
+        .args(args::InitCounter {
+            name: counter_name.to_string(),
+            description: counter_description.to_string(),
+            end: counter_end,
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix_0, &[&owner]).unwrap();
+    result.assert_success();
+
+    // Attacker (not the owner) tries to increment — must fail.
+    let ix = ctx
+        .program()
+        .accounts(accounts::Increment {
+            signer: attacker.pubkey(),
+            counter_account: counter_pda,
+        })
+        .args(args::Increment {
+            _name: counter_name.to_string(),
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix, &[&attacker]).unwrap();
+    result.assert_anchor_error("Unauthorized");
+
+    // Counter is unchanged.
+    let counter_account: CounterAccount = ctx.get_account(&counter_pda).unwrap();
+    assert_eq!(counter_account.counter_current_index, 0);
+}
+
+#[test]
+fn test_increment_permissionless_for_legacy_counter() {
+    let mut ctx = AnchorLiteSVM::build_with_program(self::counter::ID, PROGRAM_BYTES);
+    let creator = ctx.svm.create_funded_account(10_000_000).unwrap();
+
+    let counter_name = "LEGACY TEST";
+    let counter_description = "legacy counter";
+    let counter_end = 5;
+    let counter_pda = get_counter_pda(counter_name);
+
+    let ix_0 = ctx
+        .program()
+        .accounts(accounts::InitCounter {
+            signer: creator.pubkey(),
+            counter_account: counter_pda,
+            system_program: anchor_lang::system_program::ID,
+        })
+        .args(args::InitCounter {
+            name: counter_name.to_string(),
+            description: counter_description.to_string(),
+            end: counter_end,
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix_0, &[&creator]).unwrap();
+    result.assert_success();
+
+    // Simulate a legacy counter by zeroing the authority. On-chain this is
+    // how accounts created before the upgrade would (already) appear.
+    let mut account = ctx.svm.get_account(&counter_pda).unwrap();
+    {
+        // CounterAccount layout (Borsh): discriminator(8) + name(str) +
+        // description(str) + end(u64) + current_index(u64) + authority(32).
+        // Strings are u32 length-prefixed, and the account data is zero-padded
+        // up to INIT_SPACE, so parse the prefixes to locate the authority.
+        let data = &mut account.data;
+        let mut off = 8; // discriminator
+        let name_len = u32::from_le_bytes(data[off..off + 4].try_into().unwrap()) as usize;
+        off += 4 + name_len;
+        let desc_len = u32::from_le_bytes(data[off..off + 4].try_into().unwrap()) as usize;
+        off += 4 + desc_len;
+        off += 8 + 8; // end + current_index
+        for b in &mut data[off..off + 32] {
+            *b = 0;
+        }
+    }
+    ctx.svm.set_account(counter_pda, account).unwrap();
+
+    let counter_account: CounterAccount = ctx.get_account(&counter_pda).unwrap();
+    assert_eq!(counter_account.authority, Pubkey::default());
+
+    // A different signer can now increment the legacy (authorityless) counter.
+    let interloper = ctx.svm.create_funded_account(10_000_000).unwrap();
+    let ix = ctx
+        .program()
+        .accounts(accounts::Increment {
+            signer: interloper.pubkey(),
+            counter_account: counter_pda,
+        })
+        .args(args::Increment {
+            _name: counter_name.to_string(),
+        })
+        .instruction()
+        .unwrap();
+
+    let result = ctx.execute_instruction(ix, &[&interloper]).unwrap();
+    result.assert_success();
+
+    let counter_account: CounterAccount = ctx.get_account(&counter_pda).unwrap();
+    assert_eq!(counter_account.counter_current_index, 1);
 }
 
 #[test]
@@ -131,24 +305,24 @@ fn test_increment_at_max_is_noop() {
     let result = ctx.execute_instruction(ix_init, &[&user]).unwrap();
     result.assert_success();
 
-    // Increment three times — the third should be a no-op because the
-    // counter has already reached its end (2).
-    for _ in 0..3 {
-        let ix = ctx
-            .program()
-            .accounts(accounts::Increment {
-                signer: user.pubkey(),
-                counter_account: counter_pda,
-            })
-            .args(args::Increment {
-                _name: counter_name.to_string(),
-            })
-            .instruction()
-            .unwrap();
-
-        let result = ctx.execute_instruction(ix, &[&user]).unwrap();
-        result.assert_success();
-    }
+    // Increment three times in a single transaction — the third should be a
+    // no-op because the counter has already reached its end (2). Executing
+    // identical transactions separately would be rejected as duplicates.
+    let ix = ctx
+        .program()
+        .accounts(accounts::Increment {
+            signer: user.pubkey(),
+            counter_account: counter_pda,
+        })
+        .args(args::Increment {
+            _name: counter_name.to_string(),
+        })
+        .instruction()
+        .unwrap();
+    let results = ctx
+        .execute_instructions(vec![ix.clone(), ix.clone(), ix], &[&user])
+        .unwrap();
+    results.assert_success();
 
     let counter_account: CounterAccount = ctx.get_account(&counter_pda).unwrap();
     assert_eq!(counter_account.counter_current_index, counter_end);

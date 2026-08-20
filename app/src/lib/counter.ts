@@ -110,3 +110,10 @@ export function progressOf(data: CounterData): { current: bigint; end: bigint; p
 export function isComplete(data: CounterData): boolean {
   return data.counterCurrentIndex >= data.counterEnd
 }
+
+/** Pubkey::default() — counters with this authority are permissionless (legacy). */
+export const LEGACY_AUTHORITY = '11111111111111111111111111111111'
+
+export function isOwned(data: CounterData): boolean {
+  return data.authority !== LEGACY_AUTHORITY
+}

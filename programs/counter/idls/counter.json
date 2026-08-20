@@ -156,9 +156,20 @@
           {
             "name": "counter_current_index",
             "type": "u64"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
           }
         ]
       }
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Only the counter authority may increment this counter."
     }
   ]
 }

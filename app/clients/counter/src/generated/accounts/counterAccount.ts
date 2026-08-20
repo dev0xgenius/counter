@@ -17,6 +17,8 @@ import {
     fetchEncodedAccounts,
     fixDecoderSize,
     fixEncoderSize,
+    getAddressDecoder,
+    getAddressEncoder,
     getBytesDecoder,
     getBytesEncoder,
     getStructDecoder,
@@ -57,6 +59,7 @@ export type CounterAccount = {
     counterDescription: string;
     counterEnd: bigint;
     counterCurrentIndex: bigint;
+    authority: Address;
 };
 
 export type CounterAccountArgs = {
@@ -64,6 +67,7 @@ export type CounterAccountArgs = {
     counterDescription: string;
     counterEnd: number | bigint;
     counterCurrentIndex: number | bigint;
+    authority: Address;
 };
 
 /** Gets the encoder for {@link CounterAccountArgs} account data. */
@@ -81,6 +85,7 @@ export function getCounterAccountEncoder(): Encoder<CounterAccountArgs> {
             ],
             ["counterEnd", getU64Encoder()],
             ["counterCurrentIndex", getU64Encoder()],
+            ["authority", getAddressEncoder()],
         ]),
         (value) => ({ ...value, discriminator: COUNTER_ACCOUNT_DISCRIMINATOR }),
     );
@@ -100,6 +105,7 @@ export function getCounterAccountDecoder(): Decoder<CounterAccount> {
         ],
         ["counterEnd", getU64Decoder()],
         ["counterCurrentIndex", getU64Decoder()],
+        ["authority", getAddressDecoder()],
     ]);
 }
 

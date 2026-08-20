@@ -1,6 +1,7 @@
 import type { Address } from '@solana/kit'
+import { useWalletSession } from '@solana/react-hooks'
 import type { BoardState } from '../hooks/useCounterBoard'
-import { formatNumber, isComplete, progressOf } from '../lib/counter'
+import { formatNumber, isComplete, isOwned, progressOf } from '../lib/counter'
 import { ProgressBar } from './ProgressBar'
 import { Button } from './Button'
 
@@ -15,6 +16,9 @@ export function CounterBoard({
   onSelect: (address: Address) => void
   onRetry: () => void
 }) {
+  const session = useWalletSession()
+  const walletAddress = session?.account.address ?? null
+
   return (
     <section aria-labelledby="board-heading">
       <div className="mb-3 flex items-baseline justify-between">
@@ -50,6 +54,8 @@ export function CounterBoard({
           const progress = progressOf(counter.data)
           const complete = isComplete(counter.data)
           const isSelected = selected === counter.address
+          const owned = isOwned(counter.data)
+          const isMine = owned && walletAddress === counter.data.authority
           return (
             <button
               key={counter.address}
@@ -64,8 +70,15 @@ export function CounterBoard({
               }`}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate font-semibold tracking-tight text-ink">
-                  {counter.data.counterName}
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate font-semibold tracking-tight text-ink">
+                    {counter.data.counterName}
+                  </span>
+                  {isMine && (
+                    <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-accent-strong">
+                      yours
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-ink-soft">
                   {formatNumber(progress.current)} / {formatNumber(progress.end)}

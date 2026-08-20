@@ -17,15 +17,25 @@ pub mod counter {
         counter.counter_description = description;
         counter.counter_end = end;
         counter.counter_current_index = 0;
+        counter.authority = ctx.accounts.signer.key();
 
         Ok(())
     }
 
-    /// Increment the counter by one. Intentionally permissionless — any signer
-    /// can increment any counter. The `_name` parameter is only used for PDA
-    /// seed derivation via the `#[instruction]` macro.
+    /// Increment the counter by one. Permissionless — any signer can
+    /// increment a counter whose authority is unset (Pubkey::default),
+    /// i.e. legacy counters created before ownership was enforced.
+    /// Once an authority is set, only that authority may increment.
     pub fn increment(ctx: Context<Count>, _name: String) -> Result<()> {
         let counter_account = &mut ctx.accounts.counter_account;
+
+        if counter_account.authority != Pubkey::default() {
+            require_keys_eq!(
+                ctx.accounts.signer.key(),
+                counter_account.authority,
+                ErrorCode::Unauthorized
+            );
+        }
 
         if counter_account.counter_current_index != counter_account.counter_end {
             counter_account.counter_current_index += 1;
@@ -75,4 +85,11 @@ pub struct CounterAccount {
     pub counter_description: String,
     pub counter_end: u64,
     pub counter_current_index: u64,
+    pub authority: Pubkey,
+}
+
+#[error_code]
+pub enum ErrorCode {
+    #[msg("Only the counter authority may increment this counter.")]
+    Unauthorized,
 }

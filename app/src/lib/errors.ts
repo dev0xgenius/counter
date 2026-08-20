@@ -122,6 +122,10 @@ export function describeTxError(error: unknown): string {
 }
 
 function friendlyMessage(message: string): string {
+  // 0x1770 is ErrorCode::Unauthorized (6000) from the counter program.
+  if (/unauthorized|authority may increment|0x1770/i.test(message)) {
+    return 'Only the counter owner can increment this counter.'
+  }
   if (/reject/i.test(message)) {
     return 'Transaction was rejected in your wallet.'
   }

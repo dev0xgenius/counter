@@ -4,7 +4,7 @@ import { ProgressBar } from './ProgressBar'
 import { useCounterAccount } from '../hooks/useCounterAccount'
 import { useCounterMutations } from '../hooks/useCounterMutations'
 import { explorerAddressUrl, explorerTxUrl } from '../lib/config'
-import { formatNumber, isComplete, progressOf, shortenAddress } from '../lib/counter'
+import { formatNumber, isComplete, isOwned, progressOf, shortenAddress } from '../lib/counter'
 import { COUNTER_PROGRAM_ADDRESS } from '@counter/programs/counter'
 import { useState, useEffect } from 'react'
 
@@ -77,10 +77,28 @@ export function CounterDetail({ name, onIncremented }: { name: string; onIncreme
   const showSending = isSending || status === 'loading' || isRefreshing
   const showError = txError
 
+  const owned = isOwned(data)
+  const isOwner = owned && session?.account.address === data.authority
+  const canIncrement = !owned || isOwner
+  const hint = !session
+    ? owned
+      ? 'Connect a wallet to increment.'
+      : 'Connect a wallet to increment. This counter is permissionless.'
+    : owned && !isOwner
+      ? 'Only the counter owner can increment.'
+      : null
+
   return (
     <div className="animate-rise rounded-lg border border-line bg-surface p-6 shadow-sm">
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-xl font-bold tracking-tight text-ink">{data.counterName}</h2>
+        <div className="flex items-baseline gap-2">
+          <h2 className="font-display text-xl font-bold tracking-tight text-ink">{data.counterName}</h2>
+          {!owned && (
+            <span className="rounded-full border border-line-strong bg-paper px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-ink-soft">
+              legacy
+            </span>
+          )}
+        </div>
         {data.counterDescription && (
           <p className="text-sm text-ink-soft">{data.counterDescription}</p>
         )}
@@ -105,11 +123,21 @@ export function CounterDetail({ name, onIncremented }: { name: string; onIncreme
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
-        <Button onClick={handleIncrement} disabled={complete || !session || showSending} className="w-full">
-          {complete ? 'Counter complete' : showSending ? 'Incrementing…' : `Increment +1`}
+        <Button
+          onClick={handleIncrement}
+          disabled={complete || !session || showSending || !canIncrement}
+          className="w-full"
+        >
+          {complete
+            ? 'Counter complete'
+            : showSending
+              ? 'Incrementing…'
+              : !canIncrement
+                ? 'Only the owner can increment'
+                : 'Increment +1'}
         </Button>
-        {!session && !complete && (
-          <p className="text-center text-sm text-ink-soft">Connect a wallet to increment.</p>
+        {hint && !complete && (
+          <p className="text-center text-sm text-ink-soft">{hint}</p>
         )}
         {(showError || confirmedSig) && (
           <p
@@ -135,6 +163,23 @@ export function CounterDetail({ name, onIncremented }: { name: string; onIncreme
       </div>
 
       <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-0.5">
+          <Label>Owner</Label>
+          <dd className="break-all font-mono text-xs text-ink-soft">
+            {owned ? (
+              <a
+                href={explorerAddressUrl(data.authority)}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-accent-strong"
+              >
+                {shortenAddress(data.authority, 8)}
+              </a>
+            ) : (
+              <span className="italic">permissionless (legacy)</span>
+            )}
+          </dd>
+        </div>
         <div className="flex flex-col gap-0.5">
           <Label>PDA</Label>
           <dd className="break-all font-mono text-xs text-ink-soft">
