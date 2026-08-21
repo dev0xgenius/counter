@@ -6,20 +6,17 @@ import { ShortAddress } from './ShortAddress'
 
 const SOL_DIVISOR = 1_000_000_000n
 
-type DiscoveredConnector = { id: string; name: string }
+type DiscoveredConnector = { id: string; name: string; icon?: string }
 
-export function WalletButton() {
-  const wallet = useWallet()
-  const actions = useWalletActions()
+function useDiscoveredConnectors(): DiscoveredConnector[] {
   const [connectors, setConnectors] = useState<DiscoveredConnector[]>([])
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const refresh = () => {
       setConnectors(
         getWalletStandardConnectors()
           .filter((c) => c.isSupported())
-          .map((c) => ({ id: c.id, name: c.name })),
+          .map((c) => ({ id: c.id, name: c.name, icon: c.icon })),
       )
     }
     refresh()
@@ -31,6 +28,16 @@ export function WalletButton() {
     }
   }, [])
 
+  return connectors
+}
+
+export function WalletButton() {
+  const wallet = useWallet()
+  const actions = useWalletActions()
+  const connectors = useDiscoveredConnectors()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
   useEffect(() => {
     if (!copied) return
     const t = setTimeout(() => setCopied(false), 1500)
@@ -41,23 +48,82 @@ export function WalletButton() {
   const balance = useBalance(address ?? undefined, { watch: true })
   const sol = balance.lamports !== null ? Number(balance.lamports) / Number(SOL_DIVISOR) : null
 
-  const connect = () => {
-    if (connectors.length === 0) return
-    void actions
-      .connectWallet(connectors[0].id, { allowInteractiveFallback: true })
-      .catch((e: unknown) => {
-        if (import.meta.env.DEV) console.error('Wallet connect failed:', e)
-      })
+  const connect = (id: string) => {
+    setMenuOpen(false)
+    void actions.connectWallet(id, { allowInteractiveFallback: true }).catch((e: unknown) => {
+      if (import.meta.env.DEV) console.error('Wallet connect failed:', e)
+    })
   }
 
   if (wallet.status !== 'connected' || !address) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <Button size="sm" onClick={connect} disabled={connectors.length === 0}>
-          {connectors.length === 0 ? 'No wallet found' : `Connect wallet`}
-        </Button>
+        <div className="relative">
+          <Button
+            size="sm"
+            onClick={() => setMenuOpen((open) => !open)}
+            disabled={connectors.length === 0}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+          >
+            {wallet.status === 'connecting'
+              ? 'Connecting…'
+              : connectors.length === 0
+                ? 'No wallet found'
+                : 'Connect wallet'}
+          </Button>
+          {menuOpen && (
+            <>
+              <button
+                type="button"
+                aria-hidden="true"
+                tabIndex={-1}
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setMenuOpen(false)}
+              />
+              <div
+                role="menu"
+                aria-label="Choose a wallet"
+                className="animate-rise absolute right-0 top-full z-50 mt-2 flex w-56 flex-col gap-0.5 rounded-lg border border-line bg-surface p-1.5 shadow-lg"
+              >
+                {connectors.map((connector) => (
+                  <button
+                    key={connector.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => connect(connector.id)}
+                    className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none"
+                  >
+                    {connector.icon ? (
+                      <img
+                        src={connector.icon}
+                        alt=""
+                        width={20}
+                        height={20}
+                        className="h-5 w-5 rounded"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-5 w-5 items-center justify-center rounded bg-line text-xs"
+                      >
+                        {connector.name.charAt(0)}
+                      </span>
+                    )}
+                    {connector.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
         {connectors.length === 0 && (
-          <p className="text-xs text-ink-faint">Install a wallet-standard extension</p>
+          <p className="text-xs text-ink-faint">Install a wallet or use WalletConnect</p>
+        )}
+        {wallet.status === 'error' && (
+          <p className="max-w-48 text-right text-xs text-danger" role="alert">
+            Connection failed. Try again.
+          </p>
         )}
       </div>
     )

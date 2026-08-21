@@ -4,6 +4,7 @@ import { Header } from './components/Header'
 import { CounterBoard } from './components/CounterBoard'
 import { CounterDetail } from './components/CounterDetail'
 import { CreateCounterForm } from './components/CreateCounterForm'
+import { WalletConnectModal } from './components/WalletConnectModal'
 import { useCounterBoard } from './hooks/useCounterBoard'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         Skip to content
       </a>
       <Header />
+      <WalletConnectModal />
       <main id="main" className="mx-auto max-w-6xl px-6 py-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
           <div className="flex flex-col gap-8">

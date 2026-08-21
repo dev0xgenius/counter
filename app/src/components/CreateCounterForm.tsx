@@ -69,8 +69,8 @@ export function CreateCounterForm({ onCreated }: { onCreated: () => void }) {
       <div className="flex flex-col gap-0.5">
         <h2 className="font-display text-lg font-bold tracking-tight text-ink">Start a counter</h2>
         <p className="text-sm text-ink-soft">
-          Every counter lives on chain as a PDA keyed by its name. The first incrementer wins the
-          board — counts are shared.
+          Every counter lives on chain as a PDA keyed by its name. You become the owner — only you
+          can increment your counter. Legacy counters without an owner stay permissionless.
         </p>
       </div>
 
