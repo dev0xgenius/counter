@@ -1,9 +1,12 @@
+import { useMemo, useState } from 'react'
 import type { Address } from '@solana/kit'
 import { useWalletSession } from '@solana/react-hooks'
 import type { BoardState } from '../hooks/useCounterBoard'
 import { formatNumber, isComplete, isOwned, progressOf } from '../lib/counter'
 import { ProgressBar } from './ProgressBar'
 import { Button } from './Button'
+
+const MAX_VISIBLE = 3
 
 export function CounterBoard({
   state,
@@ -18,6 +21,31 @@ export function CounterBoard({
 }) {
   const session = useWalletSession()
   const walletAddress = session?.account.address ?? null
+  const [searchQuery, setSearchQuery] = useState('')
+  const [expanded, setExpanded] = useState(false)
+
+  const query = searchQuery.trim().toLowerCase()
+  const isSearching = query !== ''
+
+  const filteredCounters = useMemo(() => {
+    if (!query) return state.counters
+    return state.counters.filter(
+      (counter) =>
+        counter.data.counterName.toLowerCase().includes(query) ||
+        (counter.data.counterDescription ?? '').toLowerCase().includes(query),
+    )
+  }, [state.counters, query])
+
+  const visibleCounters = expanded
+    ? filteredCounters
+    : filteredCounters.slice(0, MAX_VISIBLE)
+  const hasMore = filteredCounters.length > MAX_VISIBLE
+  const hiddenCount = filteredCounters.length - MAX_VISIBLE
+
+  const updateSearch = (value: string) => {
+    setSearchQuery(value)
+    setExpanded(false)
+  }
 
   return (
     <section aria-labelledby="board-heading">
@@ -26,8 +54,38 @@ export function CounterBoard({
           Board
         </h2>
         <span className="text-sm tabular-nums text-ink-soft">
-          {state.loading ? '…' : `${state.counters.length} counter${state.counters.length === 1 ? '' : 's'}`}
+          {state.loading
+            ? '…'
+            : isSearching
+              ? `${filteredCounters.length} of ${state.counters.length} counter${state.counters.length === 1 ? '' : 's'}`
+              : `${state.counters.length} counter${state.counters.length === 1 ? '' : 's'}`}
         </span>
+      </div>
+
+      <div className="relative mb-3">
+        <label htmlFor="board-search" className="sr-only">
+          Search counters
+        </label>
+        <input
+          id="board-search"
+          type="search"
+          value={searchQuery}
+          onChange={(e) => updateSearch(e.target.value)}
+          placeholder="Filter by name or description..."
+          autoComplete="off"
+          spellCheck={false}
+          className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 pr-10 text-sm text-ink shadow-inner placeholder:text-ink-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 focus:shadow-none transition-all duration-150"
+        />
+        {isSearching && (
+          <button
+            type="button"
+            onClick={() => updateSearch('')}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-lg leading-none text-ink-soft transition-colors hover:bg-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            ×
+          </button>
+        )}
       </div>
 
       {state.error && (
@@ -44,13 +102,15 @@ export function CounterBoard({
           </div>
         </div>
       )}
-      {!state.loading && !state.error && state.counters.length === 0 && (
+      {!state.loading && !state.error && filteredCounters.length === 0 && (
         <p className="rounded-lg border border-dashed border-line bg-surface/60 p-6 text-center text-sm text-ink-soft">
-          No counters yet — create one!
+          {isSearching
+            ? 'No counters match your search.'
+            : 'No counters yet — create one!'}
         </p>
       )}
-      <div className="flex flex-col gap-2">
-        {state.counters.map((counter, index) => {
+      <div id="board-list" className="flex flex-col gap-2">
+        {visibleCounters.map((counter, index) => {
           const progress = progressOf(counter.data)
           const complete = isComplete(counter.data)
           const isSelected = selected === counter.address
@@ -99,6 +159,18 @@ export function CounterBoard({
           )
         })}
       </div>
+      {hasMore && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          aria-controls="board-list"
+        >
+          {expanded ? 'Show Less' : `See ${hiddenCount} More`}
+        </Button>
+      )}
     </section>
   )
 }
